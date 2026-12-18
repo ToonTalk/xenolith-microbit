@@ -1,4 +1,11 @@
 // XENOLITH Web Simulator — faithful port of micro:bit V2 main.py
+import {
+  createUSBConnection,
+  ConnectionStatus,
+  DeviceError,
+  FlashDataError,
+  ProgressStage,
+} from './vendor/microbit-webusb.js';
 
 const VOWELS = ['IY', 'IH', 'EH', 'AE', 'AA', 'AO', 'OH', 'UH', 'UW', 'ER'];
 const VOICED = ['M', 'N', 'L', 'R', 'W', 'Y', 'V', 'Z'];
@@ -930,6 +937,191 @@ function tick() {
     }
   }
 }
+
+// --- WebUSB Direct Flash & Live Hardware Serial ---
+const flashBtn = document.getElementById('btn-flash');
+const hwSerialBtn = document.getElementById('btn-hw-serial');
+const flashBannerEl = document.getElementById('flash-banner');
+const flashStatusEl = document.getElementById('flash-status');
+const flashProgressEl = document.getElementById('flash-progress-fill');
+
+let usbConn = null;
+let cachedHexText = null;
+let serialLineBuf = '';
+let isFlashing = false;
+
+function showFlashBanner(msg, pct = 0, isError = false) {
+  flashBannerEl.classList.remove('hidden');
+  flashBannerEl.classList.toggle('error', isError);
+  flashStatusEl.textContent = msg;
+  flashProgressEl.style.width = `${clamp(pct, 0, 100)}%`;
+}
+
+document.getElementById('btn-flash-dismiss').addEventListener('click', () => {
+  flashBannerEl.classList.add('hidden');
+});
+
+function updateHwButton(status) {
+  if (status === ConnectionStatus.Connected) {
+    hwSerialBtn.textContent = 'Hardware Connected (Disconnect)';
+    hwSerialBtn.classList.add('btn-hw-connected');
+  } else if (status === ConnectionStatus.Connecting) {
+    hwSerialBtn.textContent = 'Connecting...';
+    hwSerialBtn.classList.remove('btn-hw-connected');
+  } else if (status === ConnectionStatus.Paused) {
+    hwSerialBtn.textContent = 'Hardware Paused';
+    hwSerialBtn.classList.remove('btn-hw-connected');
+  } else {
+    hwSerialBtn.textContent = 'Connect micro:bit';
+    hwSerialBtn.classList.remove('btn-hw-connected');
+  }
+}
+
+function ensureUsbConnection() {
+  if (typeof navigator === 'undefined' || !('usb' in navigator)) {
+    return null;
+  }
+  if (usbConn) return usbConn;
+  usbConn = createUSBConnection({ pauseOnHidden: true });
+  usbConn.initialize().catch(() => {});
+
+  usbConn.addEventListener('status', ({ status }) => {
+    updateHwButton(status);
+  });
+
+  usbConn.addEventListener('serialdata', ({ data }) => {
+    serialLineBuf += data;
+    const parts = serialLineBuf.split(/\r?\n/);
+    serialLineBuf = parts.pop() || '';
+    for (const line of parts) {
+      const clean = line.replace(/\r/g, '').trimEnd();
+      if (clean) logSerial(`[HW] ${clean}`);
+    }
+  });
+
+  usbConn.addEventListener('serialreset', () => {
+    if (serialLineBuf.trim()) {
+      logSerial(`[HW] ${serialLineBuf.trim()}`);
+      serialLineBuf = '';
+    }
+    logSerial('[HW] --- serial session reset ---');
+  });
+
+  usbConn.addEventListener('backgrounderror', ({ error }) => {
+    logSerial(`[HW ERR] ${error?.message || 'USB connection error'}`);
+  });
+
+  return usbConn;
+}
+
+function formatUsbError(err) {
+  if (err instanceof FlashDataError) return err.message;
+  if (err instanceof DeviceError) {
+    if (err.code === 'no-device-selected') return 'Selection cancelled — no micro:bit chosen.';
+    if (err.code === 'device-in-use') {
+      return 'micro:bit USB interface is busy in another tab or app (close MakeCode, Python Editor, or serial monitor and retry).';
+    }
+    if (err.code === 'firmware-update-required') {
+      return 'micro:bit DAPLink firmware needs an update before WebUSB can flash it. Use "Download .hex" meanwhile.';
+    }
+    if (err.code === 'unsupported') {
+      return 'WebUSB is not supported in this browser. Use Chrome, Edge, or Opera, or click "Download .hex".';
+    }
+    return err.message || `USB error (${err.code})`;
+  }
+  return err?.message || String(err);
+}
+
+async function fetchXenolithHex() {
+  if (cachedHexText) return cachedHexText;
+  const res = await fetch('xenolith-v2.hex');
+  if (!res.ok) throw new Error(`Failed to load xenolith-v2.hex (HTTP ${res.status})`);
+  cachedHexText = await res.text();
+  return cachedHexText;
+}
+
+function onFlashProgress(stage, progress) {
+  if (stage === ProgressStage.Initializing || stage === ProgressStage.FindingDevice) {
+    showFlashBanner('Selecting BBC micro:bit over WebUSB...', 10, false);
+  } else if (stage === ProgressStage.Connecting) {
+    showFlashBanner('Connecting to DAPLink interface...', 20, false);
+  } else if (stage === ProgressStage.PartialFlashing || stage === ProgressStage.FullFlashing) {
+    const p = typeof progress === 'number' ? Math.round(20 + progress * 80) : 25;
+    const label = stage === ProgressStage.PartialFlashing ? 'Partial flashing' : 'Full flashing';
+    showFlashBanner(`${label} XENOLITH to micro:bit V2... ${p}%`, p, false);
+  }
+}
+
+flashBtn.addEventListener('click', async () => {
+  if (isFlashing) return;
+  const usb = ensureUsbConnection();
+  if (!usb) {
+    showFlashBanner('WebUSB requires Chrome, Edge, or Opera over HTTPS. Use "Download .hex" in this browser.', 0, true);
+    logSerial('WEBUSB INFO: Navigator WebUSB unavailable; use Download .hex.');
+    return;
+  }
+
+  isFlashing = true;
+  flashBtn.disabled = true;
+  try {
+    showFlashBanner('Preparing XENOLITH firmware image...', 5, false);
+    const hexPromise = fetchXenolithHex();
+
+    if (usb.status !== ConnectionStatus.Connected) {
+      await usb.connect({ progress: onFlashProgress });
+    }
+
+    const ver = usb.getBoardVersion();
+    if (ver !== 'V2') {
+      throw new FlashDataError(`Detected micro:bit ${ver} — XENOLITH requires a micro:bit V2 (speaker, mic, touch logo).`);
+    }
+
+    const dataSource = async (boardVersion) => {
+      if (boardVersion !== 'V2') {
+        throw new FlashDataError(`Detected micro:bit ${boardVersion} — XENOLITH requires a micro:bit V2.`);
+      }
+      return await hexPromise;
+    };
+
+    await usb.flash(dataSource, { partial: true, progress: onFlashProgress });
+    showFlashBanner('Flashed XENOLITH to micro:bit V2! Live hardware serial is streaming below.', 100, false);
+    logSerial('WEBUSB | Flashed xenolith-v2.hex cleanly — listening on hardware serial...');
+  } catch (err) {
+    const isCancel = err instanceof DeviceError && err.code === 'no-device-selected';
+    const msg = formatUsbError(err);
+    showFlashBanner(msg, 0, !isCancel);
+    logSerial(`WEBUSB ${isCancel ? 'INFO' : 'ERR'} | ${msg}`);
+  } finally {
+    isFlashing = false;
+    flashBtn.disabled = false;
+  }
+});
+
+hwSerialBtn.addEventListener('click', async () => {
+  const usb = ensureUsbConnection();
+  if (!usb) {
+    showFlashBanner('WebUSB requires Chrome, Edge, or Opera over HTTPS.', 0, true);
+    return;
+  }
+  try {
+    if (usb.status === ConnectionStatus.Connected || usb.status === ConnectionStatus.Paused) {
+      await usb.disconnect();
+      logSerial('[HW] Disconnected from micro:bit.');
+      showFlashBanner('Disconnected from micro:bit.', 0, false);
+    } else {
+      showFlashBanner('Connecting to micro:bit serial via WebUSB...', 25, false);
+      await usb.connect();
+      const ver = usb.getBoardVersion();
+      showFlashBanner(`Connected to micro:bit ${ver} — streaming live serial below.`, 100, false);
+      logSerial(`[HW] Connected to micro:bit ${ver} — streaming serial output...`);
+    }
+  } catch (err) {
+    const isCancel = err instanceof DeviceError && err.code === 'no-device-selected';
+    const msg = formatUsbError(err);
+    showFlashBanner(msg, 0, !isCancel);
+    logSerial(`[HW] ${msg}`);
+  }
+});
 
 // Boot
 renderVocab();

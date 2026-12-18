@@ -2,9 +2,18 @@
 
 **XENOLITH** turns a BBC micro:bit V2 into a living acoustic-magnetic vocal symbiote backed by a real-time 2D damped wave-equation fluid simulation on the 5×5 grayscale LED matrix (`0`–`9` brightness).
 
-- **Live Web Simulator:** https://toontalk.github.io/xenolith-microbit/
-- **Direct Firmware Image:** [`xenolith-v2.hex`](xenolith-v2.hex) (drag-and-drop onto the `MICROBIT` USB drive on a micro:bit V2)
+- **Live Web Simulator & One-Click Flasher:** https://toontalk.github.io/xenolith-microbit/
+- **Direct Firmware Image:** [`xenolith-v2.hex`](xenolith-v2.hex) (flash via the **Flash to micro:bit** WebUSB button in Chrome/Edge, or drag-and-drop onto the `MICROBIT` USB drive)
 - **MicroPython Source:** [`main.py`](main.py)
+
+## Installing on a BBC micro:bit V2
+
+1. **Directly from the Web Page (Chrome / Edge / Opera):**
+   - Plug in your micro:bit V2 over USB and open https://toontalk.github.io/xenolith-microbit/.
+   - Click **Flash to micro:bit** and pick your BBC micro:bit in the browser's WebUSB prompt.
+   - Once flashed, the real micro:bit's live serial telemetry streams straight into the page's serial monitor (`[HW] ...`).
+2. **Drag-and-Drop Fallback (any browser):**
+   - Click **Download .hex** (or copy [`xenolith-v2.hex`](xenolith-v2.hex)) onto the `MICROBIT` USB drive.
 
 ## Modes & Controls
 

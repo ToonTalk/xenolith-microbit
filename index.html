@@ -18,12 +18,26 @@
     </div>
 
     <div class="actions">
+      <button id="btn-flash" class="btn btn-flash" type="button" title="Install XENOLITH directly onto a connected micro:bit V2 via WebUSB (Chrome/Edge)">Flash to micro:bit</button>
+      <button id="btn-hw-serial" class="btn btn-ghost" type="button" title="Stream live serial telemetry from a connected micro:bit via WebUSB">Connect micro:bit</button>
       <button id="btn-audio" class="btn btn-ghost" type="button" aria-pressed="true">Audio: ON</button>
       <a class="btn btn-primary" href="xenolith-v2.hex" download="xenolith-v2.hex">Download .hex</a>
       <a class="btn btn-ghost" href="main.py" target="_blank" rel="noopener">View main.py</a>
       <a class="btn btn-ghost" href="https://github.com/ToonTalk/xenolith-microbit" target="_blank" rel="noopener">GitHub</a>
     </div>
   </header>
+
+  <div id="flash-banner" class="flash-banner hidden" role="status" aria-live="polite">
+    <div class="flash-banner-inner">
+      <div class="flash-info">
+        <span id="flash-status" class="flash-status">Ready to flash micro:bit V2 via WebUSB.</span>
+        <button id="btn-flash-dismiss" class="btn btn-small btn-ghost" type="button" aria-label="Dismiss status">Dismiss</button>
+      </div>
+      <div class="flash-progress-track">
+        <div id="flash-progress-fill" class="flash-progress-fill"></div>
+      </div>
+    </div>
+  </div>
 
   <main class="layout">
     <!-- Left / Center: Interactive micro:bit V2 Board -->
@@ -206,6 +220,6 @@
     </section>
   </main>
 
-  <script src="sim.js"></script>
+  <script type="module" src="sim.js"></script>
 </body>
 </html>

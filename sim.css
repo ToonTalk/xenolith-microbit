@@ -116,6 +116,62 @@ body {
 }
 .btn-primary:hover { background: #0369a1; }
 
+.btn-flash {
+  background: linear-gradient(135deg, #059669, #047857);
+  border-color: #34d399;
+  color: #fff;
+}
+.btn-flash:hover { background: linear-gradient(135deg, #10b981, #059669); }
+.btn-flash:disabled { opacity: 0.6; cursor: wait; }
+
+.btn-hw-connected {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.flash-banner {
+  border-bottom: 1px solid #1e3a34;
+  background: rgba(6, 78, 59, 0.25);
+  padding: 0.65rem 1.5rem;
+}
+.flash-banner.hidden { display: none; }
+.flash-banner.error {
+  border-bottom-color: rgba(239, 68, 68, 0.45);
+  background: rgba(127, 29, 29, 0.28);
+}
+.flash-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.flash-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.flash-status {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: #d1fae5;
+}
+.flash-banner.error .flash-status { color: #fecaca; }
+.flash-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+}
+.flash-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #34d399, #38bdf8);
+  transition: width 0.12s linear;
+}
+
 .btn-warn {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.45);

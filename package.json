@@ -3,7 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build:hex": "node build_hex.mjs",
+    "build:webusb": "npx esbuild webusb_entry.js --bundle --format=esm --platform=browser --minify --outfile=vendor/microbit-webusb.js"
+  },
   "dependencies": {
+    "@microbit/microbit-connection": "latest",
     "@microbit/microbit-fs": "latest"
+  },
+  "devDependencies": {
+    "esbuild": "latest"
   }
 }
