@@ -1,0 +1,9 @@
+{
+  "name": "xenolith-microbit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@microbit/microbit-fs": "latest"
+  }
+}

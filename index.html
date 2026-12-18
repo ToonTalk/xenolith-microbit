@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XENOLITH — BBC micro:bit V2 Simulator</title>
+  <link rel="stylesheet" href="sim.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <h1>XENOLITH</h1>
+        <span id="mode-badge" class="mode-badge mode-mimic">MIMIC</span>
+      </div>
+      <p class="subtitle">BBC micro:bit V2 Acoustic-Magnetic Vocal Symbiote &amp; 2D Wave Tank</p>
+    </div>
+
+    <div class="actions">
+      <button id="btn-audio" class="btn btn-ghost" type="button" aria-pressed="true">Audio: ON</button>
+      <a class="btn btn-primary" href="xenolith-v2.hex" download="xenolith-v2.hex">Download .hex</a>
+      <a class="btn btn-ghost" href="main.py" target="_blank" rel="noopener">View main.py</a>
+      <a class="btn btn-ghost" href="https://github.com/ToonTalk/xenolith-microbit" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left / Center: Interactive micro:bit V2 Board -->
+    <section class="stage-card" aria-label="BBC micro:bit V2 Hardware Simulator">
+      <div class="stage-head">
+        <span class="panel-label">HARDWARE STAGE · BOARD ID 9906 (V2.21)</span>
+        <span id="speech-pill" class="speech-pill">IDLE</span>
+      </div>
+
+      <div class="pcb-wrap">
+        <div id="mag-aura" class="mag-aura" aria-hidden="true"></div>
+        <div id="microbit-pcb" class="microbit-pcb">
+          <div id="shadow-veil" class="shadow-veil" aria-hidden="true"></div>
+
+          <!-- Top sensors row: Mic LED + Gold Touch Logo -->
+          <div class="pcb-top">
+            <div class="mic-housing" title="MEMS Microphone &amp; Activity LED">
+              <span class="mic-grille"></span>
+              <span id="mic-led" class="mic-led"></span>
+              <span class="silk">MIC</span>
+            </div>
+
+            <button id="btn-logo" class="touch-logo" type="button" title="Touch Gold Logo (L) — Recite Poem">
+              <span class="logo-ring">
+                <span class="logo-dot"></span>
+                <span class="logo-dot"></span>
+              </span>
+              <span class="silk silk-gold">TOUCH</span>
+            </button>
+
+            <div class="pcb-tag">V2</div>
+          </div>
+
+          <!-- Middle row: Button A + 5x5 LED Matrix + Button B -->
+          <div class="pcb-mid">
+            <div class="btn-col">
+              <button id="btn-a" class="tactile-btn" type="button" title="Button A (Key: A) — Sing Latest Motif">
+                <span class="cap"></span>
+              </button>
+              <span class="silk silk-btn">A</span>
+            </div>
+
+            <div id="led-matrix" class="led-matrix" role="grid" aria-label="5x5 LED Matrix (click or drag to ripple)"></div>
+
+            <div class="btn-col">
+              <button id="btn-b" class="tactile-btn" type="button" title="Button B (Key: B) — Cycle Mode">
+                <span class="cap"></span>
+              </button>
+              <span class="silk silk-btn">B</span>
+            </div>
+          </div>
+
+          <!-- Gold edge connector -->
+          <div class="edge-connector" aria-hidden="true">
+            <div class="pin"><span>0</span></div>
+            <div class="pin minor"></div>
+            <div class="pin"><span>1</span></div>
+            <div class="pin minor"></div>
+            <div class="pin"><span>2</span></div>
+            <div class="pin minor"></div>
+            <div class="pin"><span>3V</span></div>
+            <div class="pin minor"></div>
+            <div class="pin"><span>GND</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <button id="btn-ab" class="btn btn-warn" type="button">A + B Rebirth</button>
+        <div class="shortcuts">
+          <span><kbd>A</kbd> Sing</span>
+          <span><kbd>B</kbd> Mode</span>
+          <span><kbd>L</kbd> Logo</span>
+          <span><kbd>Space</kbd> Speak</span>
+          <span><kbd>S</kbd> Shake</span>
+          <span><kbd>R</kbd> Rebirth</span>
+        </div>
+      </div>
+      <p id="mode-hint" class="mode-hint">
+        <strong>MIMIC:</strong> Speak or tap near the mic to ripple the tank &amp; evolve an alien phoneme word. Click LEDs to splash waves!
+      </p>
+    </section>
+
+    <!-- Right: Virtual & Live Sensors -->
+    <section class="sensors-card" aria-label="Sensor Controls">
+      <div class="stage-head">
+        <span class="panel-label">ENVIRONMENT &amp; SENSORS</span>
+        <span id="sensor-summary" class="mono-dim">ax:0 ay:0 mag:0µT</span>
+      </div>
+
+      <!-- Acoustic / Microphone -->
+      <div class="control-group">
+        <div class="group-head">
+          <h2>Microphone &amp; Voice</h2>
+          <button id="btn-mic" class="btn btn-small btn-ghost" type="button">Enable Live Mic</button>
+        </div>
+        <div class="meter-track" title="Live microphone level">
+          <div id="mic-meter-fill" class="meter-fill"></div>
+        </div>
+        <div class="trigger-row">
+          <button id="btn-clap" class="btn btn-chip" type="button">Tap / Clap</button>
+          <button id="btn-speak" class="btn btn-chip" type="button">Speak Phrase</button>
+          <button id="btn-hum" class="btn btn-chip" type="button">Low Hum</button>
+        </div>
+      </div>
+
+      <!-- Accelerometer / Tilt Pad -->
+      <div class="control-group">
+        <div class="group-head">
+          <h2>Tilt &amp; Motion</h2>
+          <button id="btn-level" class="btn btn-small btn-ghost" type="button">Level</button>
+        </div>
+        <div class="tilt-row">
+          <div id="tilt-pad" class="tilt-pad" title="Drag to tilt micro:bit (ax, ay)">
+            <div class="tilt-cross-x"></div>
+            <div class="tilt-cross-y"></div>
+            <div id="tilt-puck" class="tilt-puck"></div>
+          </div>
+          <div class="tilt-actions">
+            <button id="btn-shake" class="btn btn-chip" type="button">Shake (Breed)</button>
+            <button id="btn-flip" class="btn btn-chip" type="button" aria-pressed="false">Flip Upside-Down</button>
+            <p class="help-text">In <strong>HARP</strong>, tilt moves the cursor across the 5×5 Lydian lattice. In <strong>MIMIC</strong>, tilt bends vocal mouth &amp; pitch.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Magnetometer -->
+      <div class="control-group">
+        <div class="group-head">
+          <h2>Magnetometer Anomaly</h2>
+          <span id="val-mag" class="mono-val">0 µT</span>
+        </div>
+        <div class="slider-row">
+          <input id="slider-mag" type="range" min="0" max="100" value="0" />
+          <button id="btn-magnet" class="btn btn-chip" type="button">Hold Magnet Near</button>
+        </div>
+      </div>
+
+      <!-- Light / Hand Shadow -->
+      <div class="control-group">
+        <div class="group-head">
+          <h2>LED Light / Shadow Sensor</h2>
+          <span id="val-light" class="mono-val">120</span>
+        </div>
+        <div class="slider-row">
+          <input id="slider-light" type="range" min="0" max="255" value="120" />
+          <button id="btn-shadow" class="btn btn-chip" type="button">Cover LEDs (Shadow)</button>
+        </div>
+      </div>
+
+      <!-- Temperature -->
+      <div class="control-group">
+        <div class="group-head">
+          <h2>Die Temperature</h2>
+          <span id="val-temp" class="mono-val">26 °C</span>
+        </div>
+        <div class="slider-row">
+          <input id="slider-temp" type="range" min="15" max="45" value="26" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Left: Persistent Dialect Memory -->
+    <section class="bottom-card" aria-label="Persistent Dialect Memory">
+      <div class="stage-head">
+        <span class="panel-label">PERSISTENT DIALECT MEMORY · xenolith.dat</span>
+        <span id="vocab-count" class="mono-dim">3 / 8 words</span>
+      </div>
+      <p class="help-text">Saved in browser storage (just like internal flash on the micro:bit). Click any word to hear XENOLITH speak it with current tilt, magnetism &amp; shadow:</p>
+      <div id="vocab-list" class="vocab-list"></div>
+    </section>
+
+    <!-- Bottom Right: Live Serial Console -->
+    <section class="bottom-card" aria-label="USB Serial Telemetry">
+      <div class="stage-head">
+        <span class="panel-label">SERIAL TELEMETRY · COM3 @ 115200</span>
+        <button id="btn-clear-log" class="btn btn-small btn-ghost" type="button">Clear</button>
+      </div>
+      <pre id="serial-log" class="serial-log"></pre>
+    </section>
+  </main>
+
+  <script src="sim.js"></script>
+</body>
+</html>
